@@ -2,22 +2,31 @@ name: Deploy
 
 on:
   push:
-    branches: [master, stage]
+    branches: [master, stage]     # اگر شاخه اصلی main است، master را main کن
 
 permissions:
   contents: read
 
 concurrency:
-  group: server-deploy
+  group: server-deploy            # دیپلوی‌ها پشت‌سرهم اجرا شوند
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: [self-hosted, linux, x64]
+    # Environment در GitHub: master -> production ، stage -> stage
+    # هر کدام Secretهای جدا خودشان را دارند
+    environment: ${{ github.ref_name == 'master' && 'production' || 'stage' }}
     env:
+      # پورت‌ها و نام پروژه از روی شاخه
       COMPOSE_PROJECT_NAME: ${{ github.ref_name == 'master' && 'myapp-prod' || 'myapp-stage' }}
       FRONTEND_PORT: ${{ github.ref_name == 'master' && '3000' || '3001' }}
       API_PORT: ${{ github.ref_name == 'master' && '4000' || '4001' }}
+      # Secretها: از GitHub به docker compose
+      POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,8 +39,12 @@ jobs:
       - name: Validate Compose
         run: docker compose config --quiet
 
-      - name: Build and deploy
-        run: docker compose up -d --build --remove-orphans
+      - name: Build and deploy (db -> backend -> frontend)
+        run: docker compose up -d --build --remove-orphans --wait --wait-timeout 180
 
       - name: Check containers
         run: docker compose ps
+
+      - name: Show logs if failed
+        if: failure()
+        run: docker compose logs --tail=100
