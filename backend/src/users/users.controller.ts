@@ -13,7 +13,7 @@ import { UsersService } from './users.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 
 
-@Controller('users')
+@Controller('api/users')
 export class UsersController {
   constructor(private svc: UsersService) {}
   @Get() findAll() {
