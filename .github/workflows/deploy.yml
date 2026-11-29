@@ -8,21 +8,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: server-deploy            # دیپلوی‌ها پشت‌سرهم اجرا شوند
+  group: server-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: [self-hosted, linux, x64]
-    # Environment در GitHub: master -> production ، stage -> stage
-    # هر کدام Secretهای جدا خودشان را دارند
     environment: ${{ github.ref_name == 'master' && 'production' || 'stage' }}
     env:
-      # پورت‌ها و نام پروژه از روی شاخه
       COMPOSE_PROJECT_NAME: ${{ github.ref_name == 'master' && 'myapp-prod' || 'myapp-stage' }}
       FRONTEND_PORT: ${{ github.ref_name == 'master' && '3000' || '3001' }}
       API_PORT: ${{ github.ref_name == 'master' && '4000' || '4001' }}
-      # Secretها: از GitHub به docker compose
+      GIT_SHA: ${{ github.sha }}
       POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
       POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
       POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
@@ -34,21 +31,29 @@ jobs:
         run: |
           pwd
           ls -la
-          echo "Deploy $GITHUB_REF_NAME -> $COMPOSE_PROJECT_NAME (frontend $FRONTEND_PORT, api $API_PORT)"
+          echo "Deploy $GITHUB_REF_NAME ($GIT_SHA) -> $COMPOSE_PROJECT_NAME (frontend $FRONTEND_PORT, api $API_PORT)"
 
       - name: Validate Compose
         run: docker compose config --quiet
 
-      - name: Build and deploy (db -> backend -> frontend)
-        # این دستور منتظر می‌ماند تا همه کانتینرها Healthy شوند (حداکثر 180 ثانیه)
-        run: docker compose up -d --build --remove-orphans --wait --wait-timeout 180
+      - name: Start database (kept as is)
+        run: docker compose up -d --wait --wait-timeout 120 db
 
-      # 👇 از اینجا تغییرات جدید شروع می‌شود 👇
+      - name: Build backend and frontend (fresh)
+        run: docker compose build --pull backend frontend
+
+      - name: Recreate backend and frontend
+        run: docker compose up -d --force-recreate --no-deps --remove-orphans --wait --wait-timeout 180 backend frontend
+
+      - name: Clean old images
+        if: success()
+        run: |
+          docker image prune -f
+          docker builder prune -f --filter "until=168h"
 
       - name: Check containers
-        if: always() # این خط باعث می‌شود حتی اگر مرحله قبل خطا داد، وضعیت کانتینرها چک شود
         run: docker compose ps
 
       - name: Show logs if failed
-        if: failure() # فقط زمانی اجرا می‌شود که یکی از مراحل قبل خطا داده باشد
-        run: docker compose logs # لاگ تمام سرویس‌ها (db, backend, frontend) را چاپ می‌کند
+        if: failure()
+        run: docker compose logs --tail=100
