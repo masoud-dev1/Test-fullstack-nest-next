@@ -12,7 +12,7 @@ import {
 import { PostsService } from './posts.service.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 
-@Controller('posts')
+@Controller('api/posts')
 export class PostsController {
   constructor(private svc: PostsService) {}
   @Get() findAll() {

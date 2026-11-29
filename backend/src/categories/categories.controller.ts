@@ -12,7 +12,7 @@ import {
 import { CategoriesService } from './categories.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 
-@Controller('categories')
+@Controller('api/categories')
 export class CategoriesController {
   constructor(private svc: CategoriesService) {}
   @Get() findAll() {
