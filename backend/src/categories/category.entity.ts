@@ -5,5 +5,6 @@ import { Post } from '../posts/post.entity.js';
 export class Category {
   @PrimaryGeneratedColumn() id: number;
   @Column({ unique: true }) name: string;
+  @Column({nullable:true}) testColumn: string;
   @OneToMany(() => Post, (p) => p.category) posts: Post[];
 }
