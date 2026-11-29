@@ -2,7 +2,7 @@
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
     // 👈 ۲. این خط را بیاورید داخل تابع و NEXT_PUBLIC را حذف کنید
-    const API_URL = process.env.API_URL ?? 'http://localhost:3000';
+    const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 
     const res = await fetch(`${API_URL}${path}`, {
         ...options,
