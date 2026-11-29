@@ -40,11 +40,15 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build and deploy (db -> backend -> frontend)
+        # این دستور منتظر می‌ماند تا همه کانتینرها Healthy شوند (حداکثر 180 ثانیه)
         run: docker compose up -d --build --remove-orphans --wait --wait-timeout 180
 
+      # 👇 از اینجا تغییرات جدید شروع می‌شود 👇
+
       - name: Check containers
+        if: always() # این خط باعث می‌شود حتی اگر مرحله قبل خطا داد، وضعیت کانتینرها چک شود
         run: docker compose ps
 
       - name: Show logs if failed
-        if: failure()
-        run: docker compose logs --tail=100
+        if: failure() # فقط زمانی اجرا می‌شود که یکی از مراحل قبل خطا داده باشد
+        run: docker compose logs # لاگ تمام سرویس‌ها (db, backend, frontend) را چاپ می‌کند
