@@ -1,40 +1,15 @@
-# ---------- Stage 1: Dependencies (همه، شامل dev) ----------
-FROM node:24-alpine AS deps
+FROM node:20-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json* ./
+COPY package*.json ./
 RUN npm ci
-
-# ---------- Stage 2: Builder (کامپایل TypeScript) ----------
-FROM node:24-alpine AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-# ---------- Stage 3: Prod-deps (فقط production) ----------
-FROM node:24-alpine AS prod-deps
+FROM node:20-alpine
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev
-
-# ---------- Stage 4: Runner ----------
-FROM node:24-alpine AS runner
-WORKDIR /app
-
 ENV NODE_ENV=production
-
-# کاربر غیر root
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
-
-# فقط چیزی که برای اجرا لازمه
-COPY --from=prod-deps --chown=nodejs:nodejs /app/node_modules ./node_modules
-COPY --from=builder   --chown=nodejs:nodejs /app/dist         ./dist
-COPY --from=builder   --chown=nodejs:nodejs /app/package.json ./package.json
-
-USER nodejs
-
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
 EXPOSE 4000
-ENV PORT=4000
-
-CMD ["node", "dist/main"]
+CMD ["npm", "run", "start:prod"]

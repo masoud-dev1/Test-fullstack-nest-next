@@ -1,13 +1,62 @@
 services:
-  frontend:
-    build: ./frontend
+  # ۱) دیتابیس: اول از همه بالا می‌آید
+  db:
+    image: postgres:16-alpine
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${FRONTEND_PORT}:3000"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER تنظیم نشده}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD تنظیم نشده}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB تنظیم نشده}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    # عمداً ports ندارد: دیتابیس فقط داخل شبکه داکر در دسترس است
 
+  # ۲) بک‌اند: بعد از سالم‌شدن دیتابیس، اول مایگریشن بعد اپ
   backend:
     build: ./backend
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET تنظیم نشده}
+    # اول مایگریشن (ساخت جدول‌ها)، فقط در صورت موفقیت اپ شروع می‌شود
+    command: ["sh", "-c", "npm run migration:run && npm run start:prod"]
     ports:
       - "127.0.0.1:${API_PORT}:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(4000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
 
+  # ۳) فرانت: بعد از سالم‌شدن بک‌اند
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT}:3000"
+
+volumes:
+  pgdata:
