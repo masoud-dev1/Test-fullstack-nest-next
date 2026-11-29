@@ -35,7 +35,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         password: configService.get('DB_PASSWORD', '1'),
         database: configService.get('DB_NAME', 'nestjs'),
         entities: [User, Post, Category],
-        synchronize: false, // فقط در توسعه (در production false)
+        autoLoadEntities: true,
+        synchronize: false,
+        logging: ['error', 'migration'],
       }),
     }),
     UsersModule,

@@ -1,25 +1,20 @@
 import 'reflect-metadata';
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
-import { join } from 'path';
 
-import { User } from './users/user.entity.js';
-import { Post } from './posts/post.entity.js';
-import { Category } from './categories/category.entity.js';
+const isProd = process.env.NODE_ENV === 'production' || 'production';
 
-const AppDataSource = new DataSource({
+export default new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST ?? 'localhost',
   port: Number(process.env.DB_PORT ?? 5432),
-  username: process.env.DB_USERNAME ?? 'postgres',
-  password: process.env.DB_PASSWORD ?? '1',
-  database: process.env.DB_NAME ?? 'nestjs',
-  entities: [User, Post, Category],
+  username: process.env.DB_USERNAME,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
 
-  // 👇 این خط هوشمندانه است: هم .ts رو می‌بینه هم .js رو
-  migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
-  synchronize: false,
-  logging: true,
+  entities: [isProd ? 'dist/**/*.entity.js' : 'src/**/*.entity.ts'],
+  migrations: [isProd ? 'dist/migrations/*.js' : 'src/migrations/*.ts'],
+
+  synchronize: false, // در production هرگز true نکن
+  logging: ['error', 'migration'],
 });
-
-export default AppDataSource;
