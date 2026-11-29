@@ -3,9 +3,9 @@ import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { join } from 'path';
 
-import { User } from './src/users/user.entity.js';
-import { Post } from './src/posts/post.entity.js';
-import { Category } from './src/categories/category.entity.js';
+import { User } from './users/user.entity.js';
+import { Post } from './posts/post.entity.js';
+import { Category } from './categories/category.entity.js';
 
 const AppDataSource = new DataSource({
   type: 'postgres',
@@ -17,8 +17,7 @@ const AppDataSource = new DataSource({
   entities: [User, Post, Category],
 
   // 👇 این خط هوشمندانه است: هم .ts رو می‌بینه هم .js رو
-  migrations: [join(__dirname, 'src', 'migrations', '*.{ts,js}')],
-
+  migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
   synchronize: false,
   logging: true,
 });
