@@ -17,7 +17,7 @@ const AppDataSource = new DataSource({
   entities: [User, Post, Category],
 
   // 👇 این خط هوشمندانه است: هم .ts رو می‌بینه هم .js رو
-  migrations: [join(__dirname, 'migrations', '*.{ts,js}')],
+  migrations: [join(__dirname, 'src', 'migrations', '*.{ts,js}')],
 
   synchronize: false,
   logging: true,
